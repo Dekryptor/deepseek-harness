@@ -47,6 +47,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/**
+ * defineProperty, never assignment: a "__proto__" key must become an OWN data
+ * property of the rebuild, not a prototype mutation.
+ */
+function setOwn(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
+}
+
 function walk(node: SchemaNode | undefined, value: unknown, path: string[], secrets: RedactedSecret[]): unknown {
   if (node === undefined) return value
   if (node.meta?.role === 'secret') {
@@ -61,12 +69,12 @@ function walk(node: SchemaNode | undefined, value: unknown, path: string[], secr
       if (source !== undefined) {
         for (const [key, entry] of Object.entries(source)) {
           if (key in properties) continue
-          rebuilt[key] = entry
+          setOwn(rebuilt, key, entry)
         }
       }
       for (const [key, child] of Object.entries(properties)) {
         const stripped = walk(child, source?.[key], [...path, key], secrets)
-        if (stripped !== undefined) rebuilt[key] = stripped
+        if (stripped !== undefined) setOwn(rebuilt, key, stripped)
       }
       return source === undefined && Object.keys(rebuilt).length === 0 ? value : rebuilt
     }
@@ -75,7 +83,7 @@ function walk(node: SchemaNode | undefined, value: unknown, path: string[], secr
       const rebuilt: Record<string, unknown> = {}
       for (const [key, entry] of Object.entries(value)) {
         const stripped = walk(node.inner, entry, [...path, key], secrets)
-        if (stripped !== undefined) rebuilt[key] = stripped
+        if (stripped !== undefined) setOwn(rebuilt, key, stripped)
       }
       return rebuilt
     }

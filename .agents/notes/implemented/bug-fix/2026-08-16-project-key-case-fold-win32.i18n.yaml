@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-16-project-key-case-fold-win32.md
+2026-08-16-project-key-case-fold-win32.md: 93018628abee9e1026c3516adf67b53d0a2284e0
+2026-08-16-project-key-case-fold-win32.zh.md: 93c8588fca7351a94dce7d5909ac5f8820cc6270

@@ -652,6 +652,27 @@ describe('third review regressions', () => {
     expect(scope.get()).toEqual({ value: { left: { leaf: 1 }, right: { leaf: 1 } } })
   })
 
+  it('round-trips a "__proto__" data key without corrupting the prototype', async () => {
+    const { ctx } = await boot()
+    const scope = ctx.settings.register(settingsNamespace('ui-theme'), z.object({ value: z.any() }))
+    // JSON.parse, unlike an object literal, creates a real OWN "__proto__" key
+    // — the shape untrusted JSON (an HTTP body, a config file) actually takes.
+    const patch = JSON.parse('{"value":{"__proto__":{"marker":true},"ok":1}}') as object
+    await scope.update(patch)
+    const value = scope.get().value as Record<string, unknown>
+    expect(Object.getPrototypeOf(value)).toBe(Object.prototype)
+    expect(Object.keys(value).sort()).toEqual(['__proto__', 'ok'])
+    expect(value['__proto__']).toEqual({ marker: true })
+    expect(value['ok']).toBe(1)
+
+    // A second, disjoint update must merge onto the stored section rather than
+    // mergeLayers silently discarding it because the prototype was corrupted.
+    await scope.update({ value: { extra: true } })
+    const merged = scope.get().value as Record<string, unknown>
+    expect(merged['ok']).toBe(1)
+    expect(merged['extra']).toBe(true)
+  })
+
   it('contains an async settings/updated listener rejection and keeps other listeners running', async () => {
     const { ctx, provider } = await boot()
     // An async listener violates the event's synchronous signature, but an

@@ -96,6 +96,25 @@ describe('redactSecrets', () => {
     ])
   })
 
+  it('keeps a "__proto__" key as own data in both the object passthrough and dict branches', () => {
+    // JSON.parse, unlike an object literal, gives each payload a real OWN
+    // "__proto__" key — the shape a wire payload actually takes.
+    const input = JSON.parse('{"apiKey":"k","extra":{"__proto__":{"a":1},"kept":true},"tokens":{"__proto__":"secret-ish","b":"y"}}') as object
+    const Schema = z.object({ apiKey: z.string().role('secret'), tokens: z.dict(z.string()) })
+    const { value } = redactSecrets(Schema as z<never>, input)
+    const extra = (value as { extra: Record<string, unknown> }).extra
+    expect(Object.getPrototypeOf(extra)).toBe(Object.prototype)
+    // Computed key, not `__proto__: ...` literal syntax, which the spec
+    // special-cases into a prototype setter and would defeat this assertion.
+    expect(extra).toEqual({ ['__proto__']: { a: 1 }, kept: true } as never)
+    expect(Object.keys(extra).sort()).toEqual(['__proto__', 'kept'])
+
+    const tokens = (value as { tokens: Record<string, unknown> }).tokens
+    expect(Object.getPrototypeOf(tokens)).toBe(Object.prototype)
+    expect(Object.keys(tokens).sort()).toEqual(['__proto__', 'b'])
+    expect(tokens['__proto__']).toBe('secret-ish')
+  })
+
   it('tolerates structural nodes missing their relation maps', () => {
     expect(redactSecrets({ type: 'dict' } as never, { k: 'v' })).toEqual({ value: { k: 'v' }, secrets: [] })
     expect(redactSecrets({ type: 'object' } as never, { k: 'v' })).toEqual({ value: { k: 'v' }, secrets: [] })

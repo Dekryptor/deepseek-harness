@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-16-terminal-card-drive-relative-cwd.md
+2026-08-16-terminal-card-drive-relative-cwd.md: c716780b5c6f68d681535341575902159c102263
+2026-08-16-terminal-card-drive-relative-cwd.zh.md: e71985473b4bd4d64e0113fef7a17a01926f7b4f

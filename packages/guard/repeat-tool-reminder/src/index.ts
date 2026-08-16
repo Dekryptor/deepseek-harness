@@ -92,7 +92,10 @@ function sortJsonValue(value: unknown): unknown {
     const record = value as Record<string, unknown>
     const sorted: Record<string, unknown> = {}
     for (const key of Object.keys(record).sort()) {
-      sorted[key] = sortJsonValue(record[key])
+      // defineProperty, never assignment: a "__proto__" argument key must
+      // become an OWN data property of the sort, not a prototype mutation
+      // (JSON.parse, unlike an object literal, can produce that key).
+      Object.defineProperty(sorted, key, { value: sortJsonValue(record[key]), enumerable: true, writable: true, configurable: true })
     }
     return sorted
   }

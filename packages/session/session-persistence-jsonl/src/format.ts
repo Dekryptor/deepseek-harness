@@ -141,15 +141,22 @@ export function encodeSegment(raw: string): string {
  * the same `~XXXX` escape as session ids. The key is bounded for filesystem
  * component limits. Separator replacement and truncation are intentionally
  * lossy, following the common human-navigable project-directory convention.
+ * Case is folded on win32, matching the repository's default filesystem-case
+ * convention, so the same project reached through differently-cased
+ * spellings — common from external callers like an ACP client's
+ * `params.cwd` — groups into one directory instead of splitting across
+ * case-alias lookalikes.
  * @param cwd - the session's project directory.
  * @returns a single filesystem-safe project directory name.
  */
 export function projectKey(cwd: string): string {
   if (cwd.length === 0) throw new Error('cannot encode an empty project path')
+  /* v8 ignore next -- native Windows coverage exercises the fold; POSIX coverage exercises the peer */
+  const normalized = process.platform === 'win32' ? cwd.toLowerCase() : cwd
   let readable = ''
   let separatorRun = false
-  for (let i = 0; i < cwd.length; i++) {
-    const code = cwd.charCodeAt(i)
+  for (let i = 0; i < normalized.length; i++) {
+    const code = normalized.charCodeAt(i)
     const ch = String.fromCharCode(code)
     if (ch === '/' || ch === '\\' || ch === ':') {
       if (!separatorRun) readable += '-'

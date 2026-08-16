@@ -783,6 +783,15 @@ function resolveMaxParallelSubCalls(value: number | undefined): number {
 /**
  * Tool registry and execution pipeline. Scoped registrations shadow globals;
  * one visibility resolver feeds presentation, lookup, and dispatch.
+ *
+ * `static inject` only makes Cordis wait for `ctx.systemPrompt` when this
+ * class loads through `ctx.plugin(ToolRuntime, config)`. A direct
+ * `new ToolRuntime(ctx)` (a unit test's minimal setup, say) bypasses the
+ * fiber's inject wait along with the rest of plugin loading, so the ctor's
+ * synchronous `ctx.systemPrompt.tools(...)` call throws immediately unless
+ * the caller already mounted `SystemPrompt` — `await ctx.plugin(SystemPrompt,
+ * {})` before constructing, exactly as this package's own
+ * `tests/code-mode.spec.ts` setup does.
  */
 export class ToolRuntime extends Service {
   static inject = ['systemPrompt']

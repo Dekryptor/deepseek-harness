@@ -177,6 +177,19 @@ describe('terminalCardModel', () => {
     }))?.card.cwd).toBe('../elsewhere')
   })
 
+  it('keeps a drive-relative Windows path relative instead of rooting it at the drive', () => {
+    // `C:temp` (no separator after the colon) is relative to whatever the
+    // current directory on C: happens to be — distinct from the drive-rooted
+    // `C:\temp` — so its leading `..` cannot be dropped and no separator
+    // should appear right after the drive letter.
+    expect(terminalCardModel(settled({
+      callView: callTerminal({ cwd: 'C:temp\\..\\logs' }),
+    }))?.card.cwd).toBe('C:logs')
+    expect(terminalCardModel(settled({
+      callView: callTerminal({ cwd: 'C:..\\foo' }),
+    }))?.card.cwd).toBe('C:..\\foo')
+  })
+
   it('keeps a UNC server and share as an unpoppable root', () => {
     // Windows cannot climb above a share, so `..` from the share root stays put.
     expect(terminalCardModel(settled({

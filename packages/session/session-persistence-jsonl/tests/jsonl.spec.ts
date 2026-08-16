@@ -161,13 +161,25 @@ describe('JsonlSessionPersistence: format helpers', () => {
   })
 
   it('projectKey normalizes project paths into bounded readable names', () => {
-    expect(projectKey('/Users/qyj/work/deepseek-harness')).toBe('--Users-qyj-work-deepseek-harness--')
+    const onWin32 = process.platform === 'win32'
+    expect(projectKey('/Users/qyj/work/deepseek-harness'))
+      .toBe(onWin32 ? '--users-qyj-work-deepseek-harness--' : '--Users-qyj-work-deepseek-harness--')
     expect(projectKey('/a/b-c')).toBe(projectKey('/a-b/c'))
-    expect(projectKey('C:\\work\\agent')).toBe('--C-work-agent--')
+    expect(projectKey('C:\\work\\agent')).toBe(onWin32 ? '--c-work-agent--' : '--C-work-agent--')
     expect(projectKey('/开发/~agent')).toBe('--~5F00~53D1-~007Eagent--')
     expect(projectKey('/')).toBe('--root--')
     expect(projectKey('/' + 'x'.repeat(1_000))).toHaveLength(255)
     expect(() => projectKey('')).toThrow(/empty project path/)
+  })
+
+  it('projectKey folds case on win32 so differently-cased spellings of one project group together', () => {
+    const lower = projectKey('c:\\users\\bob\\app')
+    const upper = projectKey('C:\\Users\\Bob\\App')
+    if (process.platform === 'win32') {
+      expect(lower).toBe(upper)
+    } else {
+      expect(lower).not.toBe(upper)
+    }
   })
 
   it('resolves a relative custom root before locating a session', async () => {

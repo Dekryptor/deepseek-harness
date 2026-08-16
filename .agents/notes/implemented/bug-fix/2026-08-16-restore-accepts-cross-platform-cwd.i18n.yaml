@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-16-restore-accepts-cross-platform-cwd.md
+2026-08-16-restore-accepts-cross-platform-cwd.md: a4a5c601cf6bc4fc32e8cd3d864ade09d1a4863f
+2026-08-16-restore-accepts-cross-platform-cwd.zh.md: 1e2eb99752f4c80c62a68b5092c6531ae8380e6b

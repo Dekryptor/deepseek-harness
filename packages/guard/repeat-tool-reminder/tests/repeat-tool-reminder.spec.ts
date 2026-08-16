@@ -207,6 +207,28 @@ describe('chain semantics', () => {
     expect(reminders(agent)).toHaveLength(1) // all three canonicalize identically
   })
 
+  it('canonicalization keeps a "__proto__" argument key instead of dropping it', async () => {
+    const ctx = await harness()
+    // JSON.parse, unlike an object literal, gives each payload a real OWN
+    // "__proto__" key — the shape a model's raw tool-call arguments actually
+    // take once the loop parses them.
+    const withProto = (n: number): object => JSON.parse(`{"__proto__":{"n":${n}},"q":"x"}`) as object
+    const adapter = new MockAdapter([
+      toolCallResponse('c1', 'probe', withProto(1)),
+      toolCallResponse('c2', 'probe', withProto(2)),
+      toolCallResponse('c3', 'probe', withProto(3)),
+      textResponse('done'),
+    ])
+    ctx.llm.registerAdapter(['mock'], adapter)
+    const agent = ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+
+    // Distinct "__proto__" contents must break the chain each time, so the
+    // gentle threshold (3) is never reached.
+    expect(reminders(agent)).toHaveLength(0)
+  })
+
   it('keys chains per agent: one agent repeating never trips another', async () => {
     const ctx = await harness()
     ctx.llm.registerAdapter(['mock-a'], new MockAdapter([

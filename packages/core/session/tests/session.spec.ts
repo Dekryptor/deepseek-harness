@@ -1329,6 +1329,19 @@ describe('SessionStore', () => {
     expect(ctx.sessions.get(SessionId('rel'))).toBeUndefined()
   })
 
+  it('accepts a restored header whose cwd is absolute on the other platform', () => {
+    // A session persisted on Windows stores a win32-shaped cwd; restoring it
+    // from a POSIX host (a synced $DSH_HOME, WSL, a mounted volume) must not
+    // reject data that is valid on its origin platform.
+    const session = Session.fromRestore(SessionId('win32-cwd'), [], {
+      version: SESSION_FORMAT_VERSION,
+      id: SessionId('win32-cwd'),
+      createdAt: 1,
+      cwd: String.raw`C:\Users\bob\project`,
+    })
+    expect(session.header.cwd).toBe(String.raw`C:\Users\bob\project`)
+  })
+
   it('a bare Session() constructed without the store still exposes a current-version header', () => {
     const session = Session.create(SessionId('bare'))
     expect(session.header).toMatchObject({ version: SESSION_FORMAT_VERSION, id: 'bare' })

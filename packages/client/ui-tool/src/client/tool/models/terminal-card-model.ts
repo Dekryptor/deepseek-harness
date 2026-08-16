@@ -123,11 +123,16 @@ function normalizeSegments(path: string): string {
   }
   const backslashed = path.includes('\\') && !path.includes('/')
   const separator = backslashed ? '\\' : '/'
-  const rooted = /^[/\\]/.test(path)
   const drive = /^[A-Za-z]:/.exec(path)?.[0] ?? ''
-  const body = collapse(path.slice(drive.length), rooted || drive !== '', separator)
+  const afterDrive = path.slice(drive.length)
+  // A drive letter alone does not root a path: `C:temp` is drive-relative
+  // (relative to that drive's own current directory), distinct from the
+  // drive-rooted `C:\temp`. Checking right after the drive (or at the very
+  // start when there is none, since afterDrive === path then) is what roots it.
+  const rooted = /^[/\\]/.test(afterDrive)
+  const body = collapse(afterDrive, rooted, separator)
   const leading = rooted ? separator : ''
-  return drive === '' ? `${leading}${body}` : `${drive}${rooted ? leading : separator}${body}`
+  return `${drive}${leading}${body}`
 }
 
 /**
